@@ -1,4 +1,4 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 
@@ -126,5 +126,81 @@ describe("Notes screen - single flat list, newest first", () => {
       (el) => el.textContent ?? "",
     );
     expect(titles[0]).toContain(text);
+  });
+});
+
+describe("Notes screen - editing an existing note", () => {
+  it("[AC-007] updates the note's content and shows the new text in the list", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    const editButtons = screen.getAllByRole("button", { name: /^Edit /i });
+    await user.click(editButtons[0]);
+
+    expect(await screen.findByText("Edit note")).toBeInTheDocument();
+
+    const newText = "Dentist appointment rebooked for Monday 15 December, 09:00";
+    const field = screen.getByLabelText(/Note text/);
+    await user.clear(field);
+    await user.type(field, newText);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByText(newText)).toBeInTheDocument();
+    expect(screen.queryByText(/Dentist moved to Thursday 11 December/)).not.toBeInTheDocument();
+  });
+
+  it("[AC-007] marks the edited note as Edited in the list", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    const editButtons = screen.getAllByRole("button", { name: /^Edit /i });
+    await user.click(editButtons[0]);
+
+    const newText = "Updated note text for the edited badge check";
+    const field = screen.getByLabelText(/Note text/);
+    await user.clear(field);
+    await user.type(field, newText);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    const updatedItem = (await screen.findByText(newText)).closest("li");
+    expect(updatedItem).not.toBeNull();
+    expect(updatedItem && within(updatedItem).getByText("Edited")).toBeInTheDocument();
+  });
+
+  it("[AC-008] blocks saving an edited note down to empty text and keeps the original text", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    const editButtons = screen.getAllByRole("button", { name: /^Edit /i });
+    await user.click(editButtons[0]);
+
+    const field = screen.getByLabelText(/Note text/);
+    await user.clear(field);
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter note text.");
+    // Still in the edit form, and the original text is untouched in the list.
+    expect(screen.getByText("Edit note")).toBeInTheDocument();
+    expect(screen.getByText(/Dentist moved to Thursday 11 December/)).toBeInTheDocument();
+  });
+
+  it("[AC-008] does not save whitespace-only text over an existing note", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    const editButtons = screen.getAllByRole("button", { name: /^Edit /i });
+    await user.click(editButtons[0]);
+
+    const field = screen.getByLabelText(/Note text/);
+    await user.clear(field);
+    await user.type(field, "    ");
+    await user.click(screen.getByRole("button", { name: "Save changes" }));
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Enter note text.");
+    expect(screen.getByText("Edit note")).toBeInTheDocument();
   });
 });
