@@ -1,4 +1,3 @@
-// @ts-nocheck -- generated from the approved design under its JS runtime contract; not hand-written TypeScript.
 "use client";
 // Generated screens hold state and handle events, which a server component
 // cannot do. Next.js renders on the server unless a module says otherwise.
@@ -10,6 +9,7 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { DataForm, DataList } from "@/blocks";
+import type { FormField } from "@/blocks/snippets";
 import { createNote, deleteNote, loadNotes, updateNote } from "@/lib/notes-storage";
 
 const { Search, Edit } = Icons;
@@ -18,7 +18,7 @@ const { Search, Edit } = Icons;
 // Every note lives only in this browser's local storage (see @/lib/notes-storage);
 // nothing on this screen calls the generated API client or a server.
 
-const NOTE_FIELD = [
+const NOTE_FIELD: FormField[] = [
   {
     key: "text",
     label: "Note text",
