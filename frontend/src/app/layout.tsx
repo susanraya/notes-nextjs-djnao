@@ -6,9 +6,7 @@ import type { ReactNode } from "react";
 
 import "@/index.css";
 
-const LINKS = [
-  { href: "/notes", label: "Notes" },
-];
+const LINKS = [{ href: "/notes", label: "Notes" }];
 
 const linkClass = (isActive: boolean) =>
   [

@@ -11,7 +11,6 @@ import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { DataForm, DataList } from "@/blocks";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Search, Edit } = Icons;
 
 // Notes (route: notes) - everything happens here: browse, search, write, edit, delete.
@@ -148,7 +147,11 @@ export default function Screen() {
 
   const listState = loading ? "loading" : items.length === 0 ? "empty" : "ready";
   const emptyText = q
-    ? 'Nothing here matches "' + query.trim() + '". Try a shorter word, or clear the search to see all ' + notes.length + " notes."
+    ? 'Nothing here matches "' +
+      query.trim() +
+      '". Try a shorter word, or clear the search to see all ' +
+      notes.length +
+      " notes."
     : "No notes yet. Write the first one in the box above and it stays in this browser.";
 
   const addNote = (values) => {
@@ -165,7 +168,9 @@ export default function Screen() {
     const text = String(values.text || "").trim();
     if (!text || !editing) return;
     setNotes((prev) =>
-      prev.map((n) => (n.id === editing.id ? { ...n, text, updatedAt: new Date().toISOString() } : n))
+      prev.map((n) =>
+        n.id === editing.id ? { ...n, text, updatedAt: new Date().toISOString() } : n,
+      ),
     );
     setEditingId(null);
     setStatus({ kind: "saved", text: "Changes saved to this browser." });
@@ -294,7 +299,11 @@ export default function Screen() {
         <h2 id="all-notes" className="sr-only">
           All notes
         </h2>
-        <UI.Label htmlFor="note-search" className="text-[12px] font-medium" style={{ color: muted }}>
+        <UI.Label
+          htmlFor="note-search"
+          className="text-[12px] font-medium"
+          style={{ color: muted }}
+        >
           Search notes
         </UI.Label>
         <div className="relative mt-1">
@@ -310,7 +319,11 @@ export default function Screen() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a word from a note"
             className="h-11 rounded-[12px] pl-10 pr-11 text-[16px]"
-            style={{ border: "1px solid " + line, backgroundColor: brand.backgroundColor, color: ink }}
+            style={{
+              border: "1px solid " + line,
+              backgroundColor: brand.backgroundColor,
+              color: ink,
+            }}
           />
           {query ? (
             <button
@@ -332,8 +345,8 @@ export default function Screen() {
           {loading
             ? "Reading your notes from this browser"
             : q
-            ? filtered.length + " of " + notes.length + " notes match"
-            : notes.length + " notes, newest first"}
+              ? filtered.length + " of " + notes.length + " notes match"
+              : notes.length + " notes, newest first"}
         </p>
 
         <div className="mt-2.5">
@@ -364,9 +377,9 @@ export default function Screen() {
       <footer className="mt-5 pt-5" style={{ borderTop: "1px solid " + line }}>
         <h2 className="text-[14px] font-semibold">Where these notes live</h2>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-[1.5]" style={{ color: muted }}>
-          Everything above is saved in this browser on this device. There is no account, no sync and no
-          cloud backup, so clearing your browser data or opening the app elsewhere means the notes are not
-          there. This version has no export.
+          Everything above is saved in this browser on this device. There is no account, no sync and
+          no cloud backup, so clearing your browser data or opening the app elsewhere means the
+          notes are not there. This version has no export.
         </p>
       </footer>
 
@@ -389,7 +402,10 @@ export default function Screen() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 id="confirm-delete-title" className="flex items-center gap-2 text-[16px] font-semibold">
+            <h2
+              id="confirm-delete-title"
+              className="flex items-center gap-2 text-[16px] font-semibold"
+            >
               <Icons.AlertCircle className="h-4 w-4" aria-hidden="true" />
               Delete this note?
             </h2>
@@ -410,7 +426,11 @@ export default function Screen() {
                 variant="outline"
                 onClick={() => setPendingDelete(null)}
                 className="h-11 rounded-full px-5 text-[14px] font-medium"
-                style={{ border: "1px solid " + line, backgroundColor: brand.backgroundColor, color: ink }}
+                style={{
+                  border: "1px solid " + line,
+                  backgroundColor: brand.backgroundColor,
+                  color: ink,
+                }}
               >
                 Keep it
               </UI.Button>
