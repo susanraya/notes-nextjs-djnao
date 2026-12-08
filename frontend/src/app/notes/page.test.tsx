@@ -75,3 +75,56 @@ describe("Notes screen - plain-text note creation", () => {
     expect(screen.getByText(/notes, newest first/).textContent).toBe(beforeCountText);
   });
 });
+
+describe("Notes screen - single flat list, newest first", () => {
+  it("[AC-004] shows all saved notes in a single flat list with the newest at the top", async () => {
+    const { container } = render(<Page />);
+    await waitForListReady();
+
+    const titles = Array.from(container.querySelectorAll('[data-slot="itemTitle"]')).map(
+      (el) => el.textContent ?? "",
+    );
+
+    expect(titles.length).toBeGreaterThan(1);
+    // The sample notes are seeded oldest-last; the newest one (created 2026-12-08
+    // 08:42) must render first, and the oldest (2026-11-30) must render last.
+    expect(titles[0]).toContain("Dentist moved to Thursday");
+    expect(titles[titles.length - 1]).toContain("Running route");
+  });
+
+  it("[AC-005] shows an empty state when there are no saved notes", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    let deleteButtons = screen.queryAllByRole("button", { name: /^Delete /i });
+    while (deleteButtons.length > 0) {
+      await user.click(deleteButtons[0]);
+      await user.click(await screen.findByRole("button", { name: "Delete note" }));
+      deleteButtons = screen.queryAllByRole("button", { name: /^Delete /i });
+    }
+
+    expect(
+      await screen.findByText(
+        "No notes yet. Write the first one in the box above and it stays in this browser.",
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("[AC-006] puts a newly created note at the top of the list as the newest item", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Page />);
+    await waitForListReady();
+
+    const text = "Freshly written note that should land at the very top";
+    const field = screen.getByLabelText(/Note text/);
+    await user.type(field, text);
+    await user.click(screen.getByRole("button", { name: "Save note" }));
+
+    await screen.findByText(text);
+    const titles = Array.from(container.querySelectorAll('[data-slot="itemTitle"]')).map(
+      (el) => el.textContent ?? "",
+    );
+    expect(titles[0]).toContain(text);
+  });
+});
