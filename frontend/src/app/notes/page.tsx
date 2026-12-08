@@ -331,9 +331,10 @@ export default function Screen() {
       <footer className="mt-5 pt-5" style={{ borderTop: "1px solid " + line }}>
         <h2 className="text-[14px] font-semibold">Where these notes live</h2>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-[1.5]" style={{ color: muted }}>
-          Everything above is saved in this browser on this device. There is no account, no sync and
-          no cloud backup, so clearing your browser data or opening the app elsewhere means the
-          notes are not there. This version has no export.
+          Everything above is saved only in this browser on this device, unencrypted. There is no
+          account, no sync and no cloud backup, so clearing your browser data or opening the app in
+          a different browser or on a different device means the notes are not there. This version
+          offers no export or backup feature.
         </p>
       </footer>
 

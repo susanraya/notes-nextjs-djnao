@@ -284,3 +284,38 @@ describe("Notes screen - deleting a note", () => {
     expect(screen.getByText(/notes, newest first/).textContent).toBe(countText);
   });
 });
+
+describe("Notes screen - browser-local, unencrypted, no-backup messaging", () => {
+  it("[AC-017] tells the user notes live only in this browser, unencrypted, with no sync or cloud backup", async () => {
+    render(<Page />);
+    await waitForListReady();
+
+    expect(
+      screen.getByText(
+        /Everything above is saved only in this browser on this device, unencrypted\./,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /no account, no sync and no cloud backup, so clearing your browser data or opening the app/,
+      ),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(
+        /in a different browser or on a different device means the notes are not there\./,
+      ),
+    ).toBeInTheDocument();
+  });
+
+  it("[AC-018] states that no export or backup feature is offered, and renders no such control", async () => {
+    render(<Page />);
+    await waitForListReady();
+
+    expect(
+      screen.getByText(/This version offers no export or backup feature\./),
+    ).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /export/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: /backup/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole("link", { name: /export/i })).not.toBeInTheDocument();
+  });
+});
