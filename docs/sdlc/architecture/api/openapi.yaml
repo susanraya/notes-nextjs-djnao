@@ -2,6 +2,35 @@
 openapi: 3.1.0
 info:
   title: notes nextjs djnao
-  version: architecture-v0
+  version: architecture-v1
   description: Designed API from the approved architecture (not extracted from code).
-paths: {}
+paths:
+  /health:
+    get:
+      summary: Liveness/readiness probe for the provisioned Django backend. Returns
+        a static status; touches no note data.
+      description: Liveness/readiness probe for the provisioned Django backend. Returns
+        a static status; touches no note data.
+      operationId: get_health
+      parameters: []
+      responses:
+        '200':
+          description: '200 {"status": "ok"}'
+components:
+  schemas:
+    note:
+      type: object
+      properties:
+        id:
+          type: string
+        text:
+          type: string
+        createdAt:
+          type: string
+        updatedAt:
+          type: string
+      required:
+      - id
+      - text
+      - createdAt
+      - updatedAt

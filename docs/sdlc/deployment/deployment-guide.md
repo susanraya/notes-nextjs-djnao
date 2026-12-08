@@ -7,7 +7,11 @@ Pushes to `main` run `.github/workflows/deploy.yml`, which builds the API image 
 <!-- sdlc:auto:end how-it-deploys -->
 
 <!-- sdlc:auto:start environments -->
-_No environments recorded._
+| Name | Service | Runtime | Scaling | Environment |
+|---|---|---|---|---|
+| Frontend Static Hosting | AWS S3 + CloudFront | Next.js 15 static export (HTML/JS/CSS) | CDN edge caching; effectively scales to zero cost | dev |
+| Provisioned Backend | AWS App Runner | Django 5.1 (gunicorn) | Minimal single instance; health endpoint only | dev |
+| Provisioned Database | AWS RDS for PostgreSQL | PostgreSQL 16 | Smallest instance; holds no note data | dev |
 <!-- sdlc:auto:end environments -->
 
 <!-- sdlc:auto:start live -->
@@ -15,5 +19,11 @@ _Not deployed yet._
 <!-- sdlc:auto:end live -->
 
 <!-- sdlc:auto:start topology -->
-_No deployment topology recorded._
+```mermaid
+graph LR
+  n_Frontend_Static_Hosting["Frontend Static Hosting<br/>AWS S3 + CloudFront"]
+  n_Provisioned_Backend["Provisioned Backend<br/>AWS App Runner"]
+  n_Provisioned_Database["Provisioned Database<br/>AWS RDS for PostgreSQL"]
+  n_Provisioned_Backend -->|"PostgreSQL/TLS"| n_Provisioned_Database
+```
 <!-- sdlc:auto:end topology -->
