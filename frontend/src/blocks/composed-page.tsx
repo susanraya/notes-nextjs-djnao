@@ -75,7 +75,7 @@ export function ComposedPage({
   navigate,
 }: ComposedPageProps) {
   return (
-    <BlockFrame skin={skin} className="space-y-6 p-6">
+    <BlockFrame skin={skin} className="space-y-6 p-4 sm:p-6">
       <header data-slot="page-header" className="flex flex-wrap items-center justify-between gap-3">
         <div>
           <h1
