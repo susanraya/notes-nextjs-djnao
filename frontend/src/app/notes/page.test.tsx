@@ -285,6 +285,67 @@ describe("Notes screen - deleting a note", () => {
   });
 });
 
+describe("Notes screen - search-as-you-type filtering", () => {
+  it("[AC-011] filters the list as the user types to show only matching notes", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    expect(screen.getByText(/Boiler service is due in February/)).toBeInTheDocument();
+    expect(screen.getByText(/Running route: the river path is closed/)).toBeInTheDocument();
+
+    const search = screen.getByLabelText(/Search notes/);
+    await user.type(search, "boiler");
+
+    expect(screen.getByText(/Boiler service is due in February/)).toBeInTheDocument();
+    expect(screen.queryByText(/Running route: the river path is closed/)).not.toBeInTheDocument();
+  });
+
+  it("[AC-012] matches regardless of upper or lower case", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    const search = screen.getByLabelText(/Search notes/);
+    await user.type(search, "BOILER");
+
+    expect(screen.getByText(/Boiler service is due in February/)).toBeInTheDocument();
+    expect(screen.queryByText(/Running route: the river path is closed/)).not.toBeInTheDocument();
+  });
+
+  it("[AC-013] shows the full newest-first list again once the search field is cleared", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    const countText = screen.getByText(/notes, newest first/).textContent;
+
+    const search = screen.getByLabelText(/Search notes/);
+    await user.type(search, "boiler");
+    expect(screen.queryByText(/Running route: the river path is closed/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear the search" }));
+
+    expect(search).toHaveValue("");
+    expect(screen.getByText(/Running route: the river path is closed/)).toBeInTheDocument();
+    expect(screen.getByText(/Boiler service is due in February/)).toBeInTheDocument();
+    expect(screen.getByText(/notes, newest first/).textContent).toBe(countText);
+  });
+
+  it("[AC-014] shows a no-results state when no note content matches the search term", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    const search = screen.getByLabelText(/Search notes/);
+    await user.type(search, "zzzznothingmatchesthis");
+
+    expect(
+      await screen.findByText(/Nothing here matches "zzzznothingmatchesthis"/),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("Notes screen - browser-local, unencrypted, no-backup messaging", () => {
   it("[AC-017] tells the user notes live only in this browser, unencrypted, with no sync or cloud backup", async () => {
     render(<Page />);
