@@ -15,6 +15,15 @@ import { afterEach, vi } from "vitest";
 // which reads as a broken component rather than a dirty fixture.
 afterEach(cleanup);
 
+// Vitest keeps one jsdom window per test file, so `localStorage` -- unlike the
+// document -- survives from one test to the next unless cleared here. Notes
+// screens read and write their notes in `localStorage` (see
+// @/lib/notes-storage): without this, a note saved or deleted in one test
+// would still be there, unseeded or already-seeded, at the start of the next.
+afterEach(() => {
+  window.localStorage.clear();
+});
+
 // No unit test talks to a real server. A screen that loads data when it mounts would
 // otherwise call the API on localhost, and the run would fail with ECONNREFUSED even
 // when every test passes. This answers like a server that is down (503), so the screen
