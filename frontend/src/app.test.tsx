@@ -47,4 +47,20 @@ describe("Notes", () => {
     const links = screen.getAllByRole("link").map((link) => link.textContent);
     expect(links).toEqual(["Notes"]);
   });
+
+  it("[AC-023] the notes screen never surfaces payment, subscription or billing UI", () => {
+    const { container } = render(
+      <RootLayout>
+        <NotesPage />
+      </RootLayout>,
+    );
+    const text = container.textContent || "";
+    expect(text).not.toMatch(
+      /pay|billing|subscription|upgrade|premium|checkout|invoice|price|plan\b|trial|credit card/i,
+    );
+    expect(screen.queryByRole("button", { name: /pay|upgrade|subscribe|checkout/i })).toBeNull();
+    expect(
+      screen.queryByRole("link", { name: /pay|upgrade|subscribe|billing|pricing/i }),
+    ).toBeNull();
+  });
 });
