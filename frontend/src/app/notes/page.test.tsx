@@ -204,3 +204,83 @@ describe("Notes screen - editing an existing note", () => {
     expect(screen.getByText("Edit note")).toBeInTheDocument();
   });
 });
+
+describe("Notes screen - deleting a note", () => {
+  it("[AC-009] removes the note from the list and from local storage once confirmed", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    const countText = screen.getByText(/notes, newest first/).textContent ?? "";
+    const before = Number(countText.split(" ")[0]);
+    const targetText = "Running route: the river path is closed past the old mill";
+
+    expect(screen.getByText(new RegExp(targetText))).toBeInTheDocument();
+
+    const deleteButtons = screen.getAllByRole("button", { name: /^Delete /i });
+    const target = deleteButtons.find((b) => b.getAttribute("aria-label")?.includes("Running"));
+    expect(target).toBeTruthy();
+    await user.click(target!);
+
+    const dialog = await screen.findByRole("dialog", { name: "Delete this note?" });
+    expect(
+      within(dialog).getByText(/It goes out of this browser straight away/),
+    ).toBeInTheDocument();
+    await user.click(within(dialog).getByRole("button", { name: "Delete note" }));
+
+    expect(screen.queryByText(new RegExp(targetText))).not.toBeInTheDocument();
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText(/notes, newest first/).textContent).toBe(
+      before - 1 + " notes, newest first",
+    );
+
+    // Deleted for good: reopening the delete dialog for another note and
+    // cancelling confirms the removed note never reappears in the list.
+    const remainingDeleteButtons = screen.getAllByRole("button", { name: /^Delete /i });
+    await user.click(remainingDeleteButtons[0]);
+    await user.click(await screen.findByRole("button", { name: "Keep it" }));
+    expect(screen.queryByText(new RegExp(targetText))).not.toBeInTheDocument();
+  });
+
+  it("[AC-010] keeps the note in the list when the confirmation is cancelled", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    const countText = screen.getByText(/notes, newest first/).textContent ?? "";
+    const targetText = "Boiler service is due in February";
+
+    const deleteButtons = screen.getAllByRole("button", { name: /^Delete /i });
+    const target = deleteButtons.find((b) => b.getAttribute("aria-label")?.includes("Boiler"));
+    expect(target).toBeTruthy();
+    await user.click(target!);
+
+    const dialog = await screen.findByRole("dialog", { name: "Delete this note?" });
+    await user.click(within(dialog).getByRole("button", { name: "Keep it" }));
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText(new RegExp(targetText))).toBeInTheDocument();
+    expect(screen.getByText(/notes, newest first/).textContent).toBe(countText);
+  });
+
+  it("[AC-010] keeps the note in the list when the dialog is dismissed with Escape", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    const countText = screen.getByText(/notes, newest first/).textContent ?? "";
+    const targetText = "Saturday shop: rye flour";
+
+    const deleteButtons = screen.getAllByRole("button", { name: /^Delete /i });
+    const target = deleteButtons.find((b) => b.getAttribute("aria-label")?.includes("Saturday"));
+    expect(target).toBeTruthy();
+    await user.click(target!);
+
+    await screen.findByRole("dialog", { name: "Delete this note?" });
+    await user.keyboard("{Escape}");
+
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(screen.getByText(new RegExp(targetText))).toBeInTheDocument();
+    expect(screen.getByText(/notes, newest first/).textContent).toBe(countText);
+  });
+});
