@@ -1,4 +1,3 @@
-// @ts-nocheck -- generated from the approved design under its JS runtime contract; not hand-written TypeScript.
 "use client";
 // Generated screens hold state and handle events, which a server component
 // cannot do. Next.js renders on the server unless a module says otherwise.
@@ -10,64 +9,16 @@ import * as UI from "@/lib/ui";
 import { Icons } from "@/lib/icons";
 import { brand } from "@/lib/brand";
 import { DataForm, DataList } from "@/blocks";
+import type { FormField } from "@/blocks/snippets";
+import { createNote, deleteNote, loadNotes, updateNote } from "@/lib/notes-storage";
 
-// eslint-disable-next-line @typescript-eslint/no-unused-vars
 const { Search, Edit } = Icons;
 
 // Notes (route: notes) - everything happens here: browse, search, write, edit, delete.
+// Every note lives only in this browser's local storage (see @/lib/notes-storage);
+// nothing on this screen calls the generated API client or a server.
 
-const SAMPLE_NOTES = [
-  {
-    id: "n-8",
-    text: "Dentist moved to Thursday 11 December, 08:30. Bring the referral letter from Dr Okonkwo.",
-    createdAt: "2026-12-08T08:42:00",
-    updatedAt: "2026-12-08T08:42:00",
-  },
-  {
-    id: "n-7",
-    text: "Boiler service is due in February. The engineer said the pressure should sit near 1.3 bar, top it up before then.",
-    createdAt: "2026-12-08T07:15:00",
-    updatedAt: "2026-12-08T07:15:00",
-  },
-  {
-    id: "n-6",
-    text: "Saturday shop: rye flour, two tins of chickpeas, oat milk, lemons, something for Mira's lunchbox.",
-    createdAt: "2026-12-07T19:05:00",
-    updatedAt: "2026-12-07T19:05:00",
-  },
-  {
-    id: "n-5",
-    text: "Newsletter idea: write up what went wrong with the December deploy and what we actually changed afterwards.",
-    createdAt: "2026-12-07T13:20:00",
-    updatedAt: "2026-12-07T13:20:00",
-  },
-  {
-    id: "n-4",
-    text: "Books Petra recommended: The Dawn of Everything, A Month in Siena, Piranesi.",
-    createdAt: "2026-12-05T21:40:00",
-    updatedAt: "2026-12-05T21:40:00",
-  },
-  {
-    id: "n-3",
-    text: "Call the letting agent about the radiator in the back room. They open at 09:00 and close for lunch at 13:00.",
-    createdAt: "2026-12-04T10:12:00",
-    updatedAt: "2026-12-06T16:28:00",
-  },
-  {
-    id: "n-2",
-    text: "Train leaves Oslo S at 07:34 on the 19th. Carriage 3, seat 42. Station is 20 minutes on foot from the flat.",
-    createdAt: "2026-12-02T18:55:00",
-    updatedAt: "2026-12-02T18:55:00",
-  },
-  {
-    id: "n-1",
-    text: "Running route: the river path is closed past the old mill, cut up through Fossveien instead.",
-    createdAt: "2026-11-30T07:02:00",
-    updatedAt: "2026-11-30T07:02:00",
-  },
-];
-
-const NOTE_FIELD = [
+const NOTE_FIELD: FormField[] = [
   {
     key: "text",
     label: "Note text",
@@ -83,7 +34,7 @@ export default function Screen() {
   const line = brand.primaryColor + "1f";
   const tint = brand.primaryColor + "08";
 
-  const [notes, setNotes] = React.useState(SAMPLE_NOTES);
+  const [notes, setNotes] = React.useState([]);
   const [query, setQuery] = React.useState("");
   const [loading, setLoading] = React.useState(true);
   const [editingId, setEditingId] = React.useState(null);
@@ -93,7 +44,10 @@ export default function Screen() {
   const dialogRef = React.useRef(null);
 
   React.useEffect(() => {
-    const t = setTimeout(() => setLoading(false), 500);
+    const t = setTimeout(() => {
+      setNotes(loadNotes());
+      setLoading(false);
+    }, 500);
     return () => clearTimeout(t);
   }, []);
 
@@ -148,14 +102,18 @@ export default function Screen() {
 
   const listState = loading ? "loading" : items.length === 0 ? "empty" : "ready";
   const emptyText = q
-    ? 'Nothing here matches "' + query.trim() + '". Try a shorter word, or clear the search to see all ' + notes.length + " notes."
+    ? 'Nothing here matches "' +
+      query.trim() +
+      '". Try a shorter word, or clear the search to see all ' +
+      notes.length +
+      " notes."
     : "No notes yet. Write the first one in the box above and it stays in this browser.";
 
   const addNote = (values) => {
     const text = String(values.text || "").trim();
     if (!text) return;
-    const now = new Date().toISOString();
-    setNotes((prev) => [{ id: "n-" + Date.now(), text, createdAt: now, updatedAt: now }, ...prev]);
+    const note = createNote(text);
+    setNotes((prev) => [note, ...prev]);
     setQuery("");
     setFormKey((k) => k + 1);
     setStatus({ kind: "saved", text: "Saved. Your note is at the top of the list." });
@@ -164,15 +122,16 @@ export default function Screen() {
   const saveEdit = (values) => {
     const text = String(values.text || "").trim();
     if (!text || !editing) return;
-    setNotes((prev) =>
-      prev.map((n) => (n.id === editing.id ? { ...n, text, updatedAt: new Date().toISOString() } : n))
-    );
+    const updated = updateNote(editing.id, text);
+    if (!updated) return;
+    setNotes((prev) => prev.map((n) => (n.id === updated.id ? updated : n)));
     setEditingId(null);
     setStatus({ kind: "saved", text: "Changes saved to this browser." });
   };
 
   const confirmDelete = () => {
     const victim = pendingDelete;
+    deleteNote(victim.id);
     setNotes((prev) => prev.filter((n) => n.id !== victim.id));
     if (editingId === victim.id) setEditingId(null);
     setPendingDelete(null);
@@ -294,7 +253,11 @@ export default function Screen() {
         <h2 id="all-notes" className="sr-only">
           All notes
         </h2>
-        <UI.Label htmlFor="note-search" className="text-[12px] font-medium" style={{ color: muted }}>
+        <UI.Label
+          htmlFor="note-search"
+          className="text-[12px] font-medium"
+          style={{ color: muted }}
+        >
           Search notes
         </UI.Label>
         <div className="relative mt-1">
@@ -310,7 +273,11 @@ export default function Screen() {
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Type a word from a note"
             className="h-11 rounded-[12px] pl-10 pr-11 text-[16px]"
-            style={{ border: "1px solid " + line, backgroundColor: brand.backgroundColor, color: ink }}
+            style={{
+              border: "1px solid " + line,
+              backgroundColor: brand.backgroundColor,
+              color: ink,
+            }}
           />
           {query ? (
             <button
@@ -332,8 +299,8 @@ export default function Screen() {
           {loading
             ? "Reading your notes from this browser"
             : q
-            ? filtered.length + " of " + notes.length + " notes match"
-            : notes.length + " notes, newest first"}
+              ? filtered.length + " of " + notes.length + " notes match"
+              : notes.length + " notes, newest first"}
         </p>
 
         <div className="mt-2.5">
@@ -364,9 +331,10 @@ export default function Screen() {
       <footer className="mt-5 pt-5" style={{ borderTop: "1px solid " + line }}>
         <h2 className="text-[14px] font-semibold">Where these notes live</h2>
         <p className="mt-1 max-w-[60ch] text-[14px] leading-[1.5]" style={{ color: muted }}>
-          Everything above is saved in this browser on this device. There is no account, no sync and no
-          cloud backup, so clearing your browser data or opening the app elsewhere means the notes are not
-          there. This version has no export.
+          Everything above is saved only in this browser on this device, unencrypted. There is no
+          account, no sync and no cloud backup, so clearing your browser data or opening the app in
+          a different browser or on a different device means the notes are not there. This version
+          offers no export or backup feature.
         </p>
       </footer>
 
@@ -389,7 +357,10 @@ export default function Screen() {
             }}
             onClick={(e) => e.stopPropagation()}
           >
-            <h2 id="confirm-delete-title" className="flex items-center gap-2 text-[16px] font-semibold">
+            <h2
+              id="confirm-delete-title"
+              className="flex items-center gap-2 text-[16px] font-semibold"
+            >
               <Icons.AlertCircle className="h-4 w-4" aria-hidden="true" />
               Delete this note?
             </h2>
@@ -410,7 +381,11 @@ export default function Screen() {
                 variant="outline"
                 onClick={() => setPendingDelete(null)}
                 className="h-11 rounded-full px-5 text-[14px] font-medium"
-                style={{ border: "1px solid " + line, backgroundColor: brand.backgroundColor, color: ink }}
+                style={{
+                  border: "1px solid " + line,
+                  backgroundColor: brand.backgroundColor,
+                  color: ink,
+                }}
               >
                 Keep it
               </UI.Button>
