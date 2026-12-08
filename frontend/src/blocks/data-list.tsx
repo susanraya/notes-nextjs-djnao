@@ -128,7 +128,7 @@ export function DataList(props: DataListProps) {
           <li
             key={item.id}
             data-slot="item"
-            className={cls("item")}
+            className={cls("item") + " flex-wrap"}
             tabIndex={onItemClick ? 0 : undefined}
             onClick={onItemClick ? () => onItemClick(item) : undefined}
             onKeyDown={

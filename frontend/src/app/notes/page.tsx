@@ -140,7 +140,7 @@ export default function Screen() {
 
   return (
     <div
-      className="nim-notes mx-auto w-full max-w-[640px] px-5 py-5"
+      className="nim-notes mx-auto w-full max-w-[640px] px-4 py-5 sm:px-5 lg:max-w-3xl lg:px-8 xl:max-w-4xl"
       style={{ fontFamily: brand.fontBody, color: ink, backgroundColor: brand.backgroundColor }}
     >
       <style>{`
@@ -188,145 +188,148 @@ export default function Screen() {
         ) : null}
       </div>
 
-      {editing ? (
-        <UI.Card
-          key={"edit-" + editing.id}
-          className="nim-rise mt-5 rounded-[12px]"
-          style={{ border: "1px solid " + line, backgroundColor: brand.backgroundColor }}
-        >
-          <UI.CardContent className="p-5">
-            <div className="flex items-start justify-between gap-2">
-              <div>
-                <h2 className="text-[16px] font-semibold">Edit note</h2>
-                <p className="mt-1 text-[14px]" style={{ color: muted }}>
-                  Written {when(editing.createdAt)}. Clearing the text will not save a blank note.
-                </p>
+      <div className="lg:mt-5 lg:grid lg:grid-cols-[380px_1fr] lg:items-start lg:gap-6">
+        {editing ? (
+          <UI.Card
+            key={"edit-" + editing.id}
+            className="nim-rise mt-5 rounded-[12px] lg:mt-0"
+            style={{ border: "1px solid " + line, backgroundColor: brand.backgroundColor }}
+          >
+            <UI.CardContent className="p-5">
+              <div className="flex items-start justify-between gap-2">
+                <div>
+                  <h2 className="text-[16px] font-semibold">Edit note</h2>
+                  <p className="mt-1 text-[14px]" style={{ color: muted }}>
+                    Written {when(editing.createdAt)}. Clearing the text will not save a blank note.
+                  </p>
+                </div>
+                <UI.Button
+                  type="button"
+                  variant="ghost"
+                  onClick={() => setEditingId(null)}
+                  className="h-11 rounded-full px-2.5 text-[14px]"
+                  style={{ color: muted }}
+                >
+                  Cancel
+                </UI.Button>
               </div>
-              <UI.Button
-                type="button"
-                variant="ghost"
-                onClick={() => setEditingId(null)}
-                className="h-11 rounded-full px-2.5 text-[14px]"
-                style={{ color: muted }}
-              >
-                Cancel
-              </UI.Button>
-            </div>
-            <div className="mt-2.5">
-              <DataForm
-                fields={NOTE_FIELD}
-                defaultValues={{ text: editing.text }}
-                submitLabel="Save changes"
-                successMessage="Changes saved to this browser."
-                onSubmit={saveEdit}
-              />
-            </div>
-          </UI.CardContent>
-        </UI.Card>
-      ) : (
-        <UI.Card
-          className="mt-5 rounded-[12px]"
-          style={{ border: "1px solid " + line, backgroundColor: brand.backgroundColor }}
-        >
-          <UI.CardContent className="p-5">
-            <h2 className="flex items-center gap-2 text-[16px] font-semibold">
-              <Icons.Plus className="h-4 w-4" aria-hidden="true" />
-              New note
-            </h2>
-            <p className="mt-1 text-[14px] leading-[1.5]" style={{ color: muted }}>
-              Just text. No formatting, no attachments, no checklists.
-            </p>
-            <div className="mt-2.5">
-              <DataForm
-                key={"new-" + formKey}
-                fields={NOTE_FIELD}
-                submitLabel="Save note"
-                successMessage="Saved to this browser."
-                onSubmit={addNote}
-              />
-            </div>
-          </UI.CardContent>
-        </UI.Card>
-      )}
+              <div className="mt-2.5">
+                <DataForm
+                  fields={NOTE_FIELD}
+                  defaultValues={{ text: editing.text }}
+                  submitLabel="Save changes"
+                  successMessage="Changes saved to this browser."
+                  onSubmit={saveEdit}
+                />
+              </div>
+            </UI.CardContent>
+          </UI.Card>
+        ) : (
+          <UI.Card
+            className="mt-5 rounded-[12px] lg:mt-0"
+            style={{ border: "1px solid " + line, backgroundColor: brand.backgroundColor }}
+          >
+            <UI.CardContent className="p-5">
+              <h2 className="flex items-center gap-2 text-[16px] font-semibold">
+                <Icons.Plus className="h-4 w-4" aria-hidden="true" />
+                New note
+              </h2>
+              <p className="mt-1 text-[14px] leading-[1.5]" style={{ color: muted }}>
+                Just text. No formatting, no attachments, no checklists.
+              </p>
+              <div className="mt-2.5">
+                <DataForm
+                  key={"new-" + formKey}
+                  fields={NOTE_FIELD}
+                  submitLabel="Save note"
+                  successMessage="Saved to this browser."
+                  onSubmit={addNote}
+                />
+              </div>
+            </UI.CardContent>
+          </UI.Card>
+        )}
 
-      <section className="mt-5" aria-labelledby="all-notes">
-        <h2 id="all-notes" className="sr-only">
-          All notes
-        </h2>
-        <UI.Label
-          htmlFor="note-search"
-          className="text-[12px] font-medium"
-          style={{ color: muted }}
-        >
-          Search notes
-        </UI.Label>
-        <div className="relative mt-1">
-          <Icons.Search
-            className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2"
-            aria-hidden="true"
+        <section className="mt-5 lg:mt-0" aria-labelledby="all-notes">
+          <h2 id="all-notes" className="sr-only">
+            All notes
+          </h2>
+          <UI.Label
+            htmlFor="note-search"
+            className="text-[12px] font-medium"
             style={{ color: muted }}
-          />
-          <UI.Input
-            id="note-search"
-            type="text"
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
-            placeholder="Type a word from a note"
-            className="h-11 rounded-[12px] pl-10 pr-11 text-[16px]"
-            style={{
-              border: "1px solid " + line,
-              backgroundColor: brand.backgroundColor,
-              color: ink,
-            }}
-          />
-          {query ? (
-            <button
-              type="button"
-              onClick={() => setQuery("")}
-              aria-label="Clear the search"
-              className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full transition-opacity duration-100"
-              style={{ color: ink }}
-            >
-              <Icons.X className="h-4 w-4" aria-hidden="true" />
-            </button>
-          ) : null}
-        </div>
+          >
+            Search notes
+          </UI.Label>
+          <div className="relative mt-1">
+            <Icons.Search
+              className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2"
+              aria-hidden="true"
+              style={{ color: muted }}
+            />
+            <UI.Input
+              id="note-search"
+              type="text"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder="Type a word from a note"
+              className="h-11 rounded-[12px] pl-10 pr-11 text-[16px]"
+              style={{
+                border: "1px solid " + line,
+                backgroundColor: brand.backgroundColor,
+                color: ink,
+              }}
+            />
+            {query ? (
+              <button
+                type="button"
+                onClick={() => setQuery("")}
+                aria-label="Clear the search"
+                className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center rounded-full transition-opacity duration-100"
+                style={{ color: ink }}
+              >
+                <Icons.X className="h-4 w-4" aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
 
-        <p
-          className="mt-2.5 text-[12px]"
-          style={{ color: muted, fontVariantNumeric: "tabular-nums" }}
-        >
-          {loading
-            ? "Reading your notes from this browser"
-            : q
-              ? filtered.length + " of " + notes.length + " notes match"
-              : notes.length + " notes, newest first"}
-        </p>
+          <p
+            className="mt-2.5 text-[12px]"
+            style={{ color: muted, fontVariantNumeric: "tabular-nums" }}
+          >
+            {loading
+              ? "Reading your notes from this browser"
+              : q
+                ? filtered.length + " of " + notes.length + " notes match"
+                : notes.length + " notes, newest first"}
+          </p>
 
-        <div className="mt-2.5">
-          <DataList
-            items={items}
-            layout="rows"
-            state={listState}
-            emptyText={emptyText}
-            onItemClick={(item) => {
-              setStatus(null);
-              setEditingId(item.id);
-            }}
-            actions={[
-              { key: "edit", label: "Edit" },
-              { key: "delete", label: "Delete" },
-            ]}
-            onAction={(key, item) => {
-              const note = notes.find((n) => n.id === item.id);
-              if (!note) return;
-              setStatus(null);
-              if (key === "edit") setEditingId(note.id);
-              if (key === "delete") setPendingDelete(note);
-            }}
-          />
-        </div>
-      </section>
+          <div className="mt-2.5">
+            <DataList
+              items={items}
+              layout="rows"
+              state={listState}
+              emptyText={emptyText}
+              classNames={{ root: "w-full" }}
+              onItemClick={(item) => {
+                setStatus(null);
+                setEditingId(item.id);
+              }}
+              actions={[
+                { key: "edit", label: "Edit" },
+                { key: "delete", label: "Delete" },
+              ]}
+              onAction={(key, item) => {
+                const note = notes.find((n) => n.id === item.id);
+                if (!note) return;
+                setStatus(null);
+                if (key === "edit") setEditingId(note.id);
+                if (key === "delete") setPendingDelete(note);
+              }}
+            />
+          </div>
+        </section>
+      </div>
 
       <footer className="mt-5 pt-5" style={{ borderTop: "1px solid " + line }}>
         <h2 className="text-[14px] font-semibold">Where these notes live</h2>

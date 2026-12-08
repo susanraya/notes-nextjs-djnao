@@ -285,6 +285,67 @@ describe("Notes screen - deleting a note", () => {
   });
 });
 
+describe("Notes screen - search-as-you-type filtering", () => {
+  it("[AC-011] filters the list as the user types to show only matching notes", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    expect(screen.getByText(/Boiler service is due in February/)).toBeInTheDocument();
+    expect(screen.getByText(/Running route: the river path is closed/)).toBeInTheDocument();
+
+    const search = screen.getByLabelText(/Search notes/);
+    await user.type(search, "boiler");
+
+    expect(screen.getByText(/Boiler service is due in February/)).toBeInTheDocument();
+    expect(screen.queryByText(/Running route: the river path is closed/)).not.toBeInTheDocument();
+  });
+
+  it("[AC-012] matches regardless of upper or lower case", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    const search = screen.getByLabelText(/Search notes/);
+    await user.type(search, "BOILER");
+
+    expect(screen.getByText(/Boiler service is due in February/)).toBeInTheDocument();
+    expect(screen.queryByText(/Running route: the river path is closed/)).not.toBeInTheDocument();
+  });
+
+  it("[AC-013] shows the full newest-first list again once the search field is cleared", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    const countText = screen.getByText(/notes, newest first/).textContent;
+
+    const search = screen.getByLabelText(/Search notes/);
+    await user.type(search, "boiler");
+    expect(screen.queryByText(/Running route: the river path is closed/)).not.toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "Clear the search" }));
+
+    expect(search).toHaveValue("");
+    expect(screen.getByText(/Running route: the river path is closed/)).toBeInTheDocument();
+    expect(screen.getByText(/Boiler service is due in February/)).toBeInTheDocument();
+    expect(screen.getByText(/notes, newest first/).textContent).toBe(countText);
+  });
+
+  it("[AC-014] shows a no-results state when no note content matches the search term", async () => {
+    const user = userEvent.setup();
+    render(<Page />);
+    await waitForListReady();
+
+    const search = screen.getByLabelText(/Search notes/);
+    await user.type(search, "zzzznothingmatchesthis");
+
+    expect(
+      await screen.findByText(/Nothing here matches "zzzznothingmatchesthis"/),
+    ).toBeInTheDocument();
+  });
+});
+
 describe("Notes screen - browser-local, unencrypted, no-backup messaging", () => {
   it("[AC-017] tells the user notes live only in this browser, unencrypted, with no sync or cloud backup", async () => {
     render(<Page />);
@@ -317,5 +378,89 @@ describe("Notes screen - browser-local, unencrypted, no-backup messaging", () =>
     expect(screen.queryByRole("button", { name: /export/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: /backup/i })).not.toBeInTheDocument();
     expect(screen.queryByRole("link", { name: /export/i })).not.toBeInTheDocument();
+  });
+});
+
+// `css: false` in vitest.config.ts means Tailwind's media queries never run in
+// jsdom, so these tests cannot measure a real layout. They instead check the
+// two things that still are testable here: that the screen's own responsive
+// classes are present (the layout uses the available width on a wide screen
+// rather than staying pinned to a fixed small one), and that every core
+// action (create, view, edit, delete, search) stays reachable regardless of
+// the viewport width.
+describe("Notes screen - responsive layout (desktop and mobile)", () => {
+  it("[AC-021] on a desktop width, the layout widens to use the available space and every core action is usable", async () => {
+    const user = userEvent.setup();
+    const { container } = render(<Page />);
+    await waitForListReady();
+
+    // The screen's root grows past its mobile width on larger breakpoints,
+    // instead of staying pinned to a narrow, centred column.
+    const root = container.querySelector(".nim-notes");
+    expect(root).not.toBeNull();
+    expect(root?.className).toMatch(/lg:max-w-3xl/);
+    expect(root?.className).toMatch(/xl:max-w-4xl/);
+
+    // Create.
+    const text = "Renew the library card";
+    await user.type(screen.getByLabelText(/Note text/), text);
+    await user.click(screen.getByRole("button", { name: "Save note" }));
+    // View.
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    // Search.
+    await user.type(screen.getByLabelText(/Search notes/), "library");
+    expect(screen.getByText(text)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear the search" }));
+    // Edit.
+    await user.click(screen.getByRole("button", { name: "Edit " + text }));
+    expect(screen.getByRole("heading", { name: "Edit note" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    // Delete.
+    await user.click(screen.getByRole("button", { name: "Delete " + text }));
+    expect(screen.getByRole("dialog", { name: "Delete this note?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep it" }));
+  });
+
+  it("[AC-022] on a mobile width, every core action remains reachable and the screen reports no fixed, overflow-causing width", async () => {
+    const originalWidth = window.innerWidth;
+    window.innerWidth = 375;
+    window.dispatchEvent(new Event("resize"));
+
+    const user = userEvent.setup();
+    const { container } = render(<Page />);
+    await waitForListReady();
+
+    // Nothing on the screen is pinned to a pixel width wider than a small
+    // mobile viewport: that would force horizontal scrolling.
+    const fixedWidthPx = Array.from(container.querySelectorAll<HTMLElement>("[style]")).filter(
+      (el) => {
+        const w = el.style.width;
+        if (!w.endsWith("px")) return false;
+        return parseFloat(w) > 375;
+      },
+    );
+    expect(fixedWidthPx).toHaveLength(0);
+
+    // Create.
+    const text = "Water the balcony plants";
+    await user.type(screen.getByLabelText(/Note text/), text);
+    await user.click(screen.getByRole("button", { name: "Save note" }));
+    // View.
+    expect(await screen.findByText(text)).toBeInTheDocument();
+    // Search.
+    await user.type(screen.getByLabelText(/Search notes/), "balcony");
+    expect(screen.getByText(text)).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Clear the search" }));
+    // Edit.
+    await user.click(screen.getByRole("button", { name: "Edit " + text }));
+    expect(screen.getByRole("heading", { name: "Edit note" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Cancel" }));
+    // Delete.
+    await user.click(screen.getByRole("button", { name: "Delete " + text }));
+    expect(screen.getByRole("dialog", { name: "Delete this note?" })).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "Keep it" }));
+
+    window.innerWidth = originalWidth;
+    window.dispatchEvent(new Event("resize"));
   });
 });
